@@ -11,5 +11,7 @@
   "worker.js"
  ],
  "source": "https://social.mspells.app/static-app/",
- "built": 1798147867
+ "built": 1798147867,
+ "repo": "klarh/test-coulomb2",
+ "branch": "main"
 }
