@@ -1,0 +1,14 @@
+{
+ "version": "1c8489e4987b5dc4",
+ "files": [
+  ".nojekyll",
+  "app.js",
+  "coulomb-e284e662284a.zip",
+  "emoji.js",
+  "emoji.json",
+  "static.js",
+  "style.css",
+  "worker.js"
+ ],
+ "source": "https://social.mspells.app/static-app/"
+}
