@@ -10,5 +10,7 @@
   "style.css",
   "worker.js"
  ],
- "source": "https://social.mspells.app/static-app/"
+ "source": "https://social.mspells.app/static-app/",
+ "repo": "klarh/test-coulomb2",
+ "branch": "main"
 }
