@@ -1,4 +1,4 @@
-const CONFIG = {"pyodide": "https://cdn.jsdelivr.net/pyodide/v0.27.7/full/", "bundle": "coulomb-ba2e1a60fc74.zip", "every": 5, "apps": ["social", "chat", "gallery"], "pins": {"pyodide.js": "sha256-tMsjpTq6GcIhZZuftAovGCgdaFaR3AZkf7Cv0Ggbr5g=", "pyodide.asm.js": "sha256-a0yQ3ltxcoc/BPIYhNDp0idOMF/jIRZVj+Pk++NhjVE=", "pyodide.asm.wasm": "sha256-pQ3RhD+AWgt8RbYQN+4Neybf6F7+DhjvlaNK0k5AH18=", "python_stdlib.zip": "sha256-FmEVNHJuXYrCvY+SZBCy3LjW9JqiSRNGNTO0V6IRXBY=", "pyodide-lock.json": "sha256-nEW5FgAadQ9BAvwodJTz6rIVkJx1NcYmog24D9YzPiw="}};
+const CONFIG = {"pyodide": "https://cdn.jsdelivr.net/pyodide/v0.27.7/full/", "bundle": "coulomb-02d72d4495ed.zip", "every": 5, "apps": ["social", "chat", "gallery"], "pins": {"pyodide.js": "sha256-tMsjpTq6GcIhZZuftAovGCgdaFaR3AZkf7Cv0Ggbr5g=", "pyodide.asm.js": "sha256-a0yQ3ltxcoc/BPIYhNDp0idOMF/jIRZVj+Pk++NhjVE=", "pyodide.asm.wasm": "sha256-pQ3RhD+AWgt8RbYQN+4Neybf6F7+DhjvlaNK0k5AH18=", "python_stdlib.zip": "sha256-FmEVNHJuXYrCvY+SZBCy3LjW9JqiSRNGNTO0V6IRXBY=", "pyodide-lock.json": "sha256-nEW5FgAadQ9BAvwodJTz6rIVkJx1NcYmog24D9YzPiw="}};
 // Loading Pyodide (before a worker's own code; CONFIG first). With
 // CONFIG.pins ({file: "sha256-..."}, for the release at CONFIG.pyodide),
 // every file of it is checked: its core files against the pins, its
@@ -47,6 +47,10 @@ async function loadPinnedPyodide() {
 
 const ports = new Set();
 let py = null;
+self.coulombStep = (s) => {  // (what a long request is doing, from the Python: to every page)
+  const step = JSON.parse(s);
+  for (const p of ports) p.postMessage({step});
+};
 const held = new Promise((done) => {  // (one device: never two workers on the same storage)
   if (!self.navigator || !navigator.locks) return done(true);
   navigator.locks.request("coulomb-device", {ifAvailable: true}, (lock) => {
