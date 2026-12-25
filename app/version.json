@@ -1,17 +1,30 @@
 {
- "version": "334e630d2a31ffdc",
+ "version": "bd9787ff38e8750c",
  "files": [
   ".nojekyll",
   "app.js",
-  "coulomb-379c282680bd.zip",
+  "coulomb-03461e9933da.zip",
   "emoji.js",
   "emoji.json",
+  "icon-180.png",
+  "icon-192.png",
+  "icon-512.png",
+  "icon-chat-180.png",
+  "icon-chat-192.png",
+  "icon-chat-512.png",
+  "icon-gallery-180.png",
+  "icon-gallery-192.png",
+  "icon-gallery-512.png",
+  "manifest-chat.webmanifest",
+  "manifest-gallery.webmanifest",
+  "manifest.webmanifest",
   "static.js",
   "style.css",
+  "sw.js",
   "worker.js"
  ],
  "source": "https://social.mspells.app/static-app/",
- "built": 1798147867,
+ "built": 1798167259,
  "repo": "klarh/test-coulomb2",
  "branch": "main"
 }
