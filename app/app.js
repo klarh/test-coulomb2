@@ -521,6 +521,32 @@
 
   // --- links --------------------------------------------------------------------------------
 
+  // A link out of the app (its folder, A: someone's site, mine too when the static app shares its
+  // origin, a link post's page, a link in a post) opens in a new tab, so the app stays where it was: those pages have no way back to it. Installed, the
+  // platform already opens them in its own browser over the app (a Custom Tab, Safari's view),
+  // which a new tab would only swap for the whole browser: left as they are there.
+  let newTab = null;
+  function outward(root) {
+    if (standalone()) return;
+    const links = [...(root.matches && root.matches("a[href]") ? [root] : []), ...root.querySelectorAll("a[href]")];
+    for (const a of links) {
+      if (a.target || a.hasAttribute("download")) continue;
+      let u;
+      try { u = new URL(a.href, location.href); } catch { continue; }
+      if (!/^https?:$/.test(u.protocol) || (u.origin === location.origin && u.pathname.startsWith(A))) continue;
+      if (!newTab) {  // (one description for them all, for screen readers)
+        newTab = document.createElement("span");
+        newTab.id = "new-tab";
+        newTab.hidden = true;
+        newTab.textContent = "opens in a new tab";
+        document.body.append(newTab);
+      }
+      a.target = "_blank";
+      a.relList.add("noopener", "noreferrer");
+      a.setAttribute("aria-describedby", ((a.getAttribute("aria-describedby") || "") + " new-tab").trim());
+    }
+  }
+
   document.addEventListener("click", ev => {
     if (ev.defaultPrevented || ev.button !== 0 || ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.altKey) return;
     const a = ev.target.closest && ev.target.closest("a[href]");
@@ -1441,6 +1467,21 @@
     arrange($("header.site nav.site"));
   }
 
+  // this device's display (display.js): the form shows what's kept, and a choice applies at once
+  function displays(root) {
+    const d = window.coulombDisplay;
+    if (!d) return;
+    for (const f of (root.matches && root.matches("[data-display]") ? [root] : $$("[data-display]", root))) {
+      const v = d.get();
+      for (const [k, opts] of Object.entries(d.CHOICES)) if (f.elements[k]) f.elements[k].value = v[k] || opts[0];
+    }
+  }
+  document.addEventListener("change", (e) => {
+    const f = e.target.closest && e.target.closest("[data-display]");
+    if (f && window.coulombDisplay) window.coulombDisplay.set(e.target.name, e.target.value);
+  });
+  document.addEventListener("submit", (e) => { if (e.target.matches("[data-display]")) e.preventDefault(); }, true);
+
   function menuEditors() {
     for (const box of $$("[data-menu-edit]")) menuEditor(box);
   }
@@ -1617,6 +1658,8 @@
     if (form.querySelector(".draft-preview")) { unpreview(form); ta.focus(); return; }
     const body = new URLSearchParams({csrf: (form.elements.csrf || {}).value || "", text: ta.value});
     if (b.dataset.preview) body.set("as", b.dataset.preview);
+    const wm = form.querySelector("[data-wm]:not([hidden]) input[name=wm]:checked");
+    if (wm) body.set("wm", "1");  // (which linked pages take webmentions, said under it)
     const linked = form.querySelector("input[name=link_on]:checked") && form.elements.link;
     if (linked && linked.value.trim()) {  // (a link post: the server reads the page's card)
       body.set("link", linked.value.trim());
@@ -1647,16 +1690,29 @@
   });
   document.addEventListener("submit", ev => unpreview(ev.target), true);
 
+  // --- a compose form's Webmention ([data-wm]): shown once the draft links somewhere ----------
+  const LINKED = /https?:\/\/\S/;
+  function wmShown(root) {
+    const forms = root.matches && root.matches("form") ? [root] : [...root.querySelectorAll("form")];
+    for (const form of forms) {
+      const box = form.querySelector("[data-wm]");
+      if (!box) continue;
+      const ta = form.querySelector("textarea[name=text]"), link = form.querySelector("input[name=link_on]");
+      box.hidden = !(LINKED.test(ta ? ta.value : "") || (link && link.checked));
+    }
+  }
+  for (const kind of ["input", "change"]) document.addEventListener(kind, ev => ev.target.form && wmShown(ev.target.form));
+
   // --- @mentions suggested as they're typed (a compose box's [data-mention]; POST /app/mentions:
-  // who an @handle may mean, the people it would link). Arrows choose, Enter or Tab takes, Escape
+  // who an @handle may mean, the people it would link; for a +name, the squares). Arrows choose, Enter or Tab takes, Escape
   // closes; a tap takes one without the box losing focus (the phone's keyboard stays up).
   (() => {
-    const AT = /(?:^|[^\w@/])@([\w.-]{0,64})$/;
+    const AT = /(?:^|[^\w@/+])([@+])([\w.-]{0,64})$/;
     let ta = null, box = null, got = [], on = -1, timer = 0, asked = 0, last = null, inflight = null;
     const token = t => {
       if (t.selectionStart !== t.selectionEnd) return null;
       const m = AT.exec(t.value.slice(0, t.selectionStart));
-      return m ? {q: m[1], from: t.selectionStart - m[1].length - 1} : null;
+      return m ? {q: m[1] + m[2], from: t.selectionStart - m[2].length - 1} : null;
     };
     function hide() {
       clearTimeout(timer);
@@ -1710,7 +1766,7 @@
         li.dataset.i = i;
         li.setAttribute("role", "option");
         b.textContent = p.name;
-        s.textContent = p.insert && p.insert.startsWith("[") ? "" : "@" + p.handle;
+        s.textContent = p.insert && p.insert.startsWith("[") ? "" : p.shown || "@" + p.handle;
         li.append(b, " ", s);
         return li;
       }));
@@ -1779,20 +1835,26 @@
 
   arrange($("header.site nav.site"));
   localize(document);
+  outward(document);
   showApp();
   menuEditors();
   new MutationObserver(ms => {
     for (const m of ms) for (const n of m.addedNodes) if (n.nodeType === 1) {
       localize(n);
+      outward(n);
       restore(n);
       previews(n);
+      wmShown(n);
       const app = "[data-install], [data-push]";  // (itself, or inside it)
       if (n.matches && (n.matches(app) || n.querySelector(app))) showApp();
       if (n.matches && (n.matches("[data-menu-edit]") || n.querySelector("[data-menu-edit]"))) menuEditors();
+      displays(n);
     }
   }).observe(document.body, {childList: true, subtree: true});
+  displays(document);
   restore(document);
   previews(document);
+  wmShown(document);
   settle(location.hash);
   // Which app installing from here gives (each projection is one: pwa.APPS): the page's manifest,
   // icons and name, kept in step as pages change in place.
