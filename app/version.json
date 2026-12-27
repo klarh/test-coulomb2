@@ -1,9 +1,9 @@
 {
- "version": "f14f581279bd27e3",
+ "version": "efdec5b6fcb4ff7a",
  "files": [
   ".nojekyll",
   "app.js",
-  "coulomb-e930b857ae66.zip",
+  "coulomb-d7d84bb8f620.zip",
   "display.js",
   "emoji.js",
   "emoji.json",
@@ -25,7 +25,7 @@
   "worker.js"
  ],
  "source": "https://social.mspells.app/static-app/",
- "built": 1798392777,
+ "built": 1798393713,
  "repo": "klarh/test-coulomb2",
  "branch": "main"
 }
