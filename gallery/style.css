@@ -7,6 +7,7 @@ gap:.3rem;margin:1rem 0}
 .tile .n{position:absolute;right:.3rem;top:.3rem;background:#0009;color:#fff;font-size:.75rem;padding:0 .35rem;border-radius:.6rem}
 .tile .t{position:absolute;left:0;right:0;bottom:0;padding:.2rem .4rem;background:#0008;color:#fff;font-size:.85rem;
 white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+nav.gtabs{display:flex;gap:1.2rem;margin:.8rem 0 0}nav.gtabs a[aria-current]{font-weight:600;text-decoration:none}
 nav.pager,nav.step{display:flex;justify-content:space-between;padding:1rem 0}nav.step{padding:.6rem 0 0}.gone{color:var(--muted);font-style:italic}
 .photo figure{margin:1rem 0}.photo img{display:block;max-width:100%;height:auto;margin:0 auto;border-radius:.3rem}
 .photo .caption{margin:.5rem 0}time{color:var(--muted);font-size:.85rem}
