@@ -1,4 +1,4 @@
-const CONFIG = {"pyodide": "https://cdn.jsdelivr.net/pyodide/v0.27.7/full/", "bundle": "coulomb-d1c234e41a81.zip", "every": 5, "apps": ["social", "chat", "gallery"], "pins": {"pyodide.js": "sha256-tMsjpTq6GcIhZZuftAovGCgdaFaR3AZkf7Cv0Ggbr5g=", "pyodide.asm.js": "sha256-a0yQ3ltxcoc/BPIYhNDp0idOMF/jIRZVj+Pk++NhjVE=", "pyodide.asm.wasm": "sha256-pQ3RhD+AWgt8RbYQN+4Neybf6F7+DhjvlaNK0k5AH18=", "python_stdlib.zip": "sha256-FmEVNHJuXYrCvY+SZBCy3LjW9JqiSRNGNTO0V6IRXBY=", "pyodide-lock.json": "sha256-nEW5FgAadQ9BAvwodJTz6rIVkJx1NcYmog24D9YzPiw="}};
+const CONFIG = {"pyodide": "https://cdn.jsdelivr.net/pyodide/v0.27.7/full/", "bundle": "coulomb-f25d339d5096.zip", "every": 5, "apps": ["social", "chat", "gallery"], "pins": {"pyodide.js": "sha256-tMsjpTq6GcIhZZuftAovGCgdaFaR3AZkf7Cv0Ggbr5g=", "pyodide.asm.js": "sha256-a0yQ3ltxcoc/BPIYhNDp0idOMF/jIRZVj+Pk++NhjVE=", "pyodide.asm.wasm": "sha256-pQ3RhD+AWgt8RbYQN+4Neybf6F7+DhjvlaNK0k5AH18=", "python_stdlib.zip": "sha256-FmEVNHJuXYrCvY+SZBCy3LjW9JqiSRNGNTO0V6IRXBY=", "pyodide-lock.json": "sha256-nEW5FgAadQ9BAvwodJTz6rIVkJx1NcYmog24D9YzPiw="}};
 // Loading Pyodide (before a worker's own code; CONFIG first). With
 // CONFIG.pins ({file: "sha256-..."}, for the release at CONFIG.pyodide),
 // every file of it is checked: its core files against the pins, its
@@ -66,7 +66,7 @@ const ready = (async () => {
   p.unpackArchive(zip, "zip", {extractDir: "/lib/coulomb-web"});
   p.runPython("import sys; sys.path.insert(0, '/lib/coulomb-web')");
   py = p.pyimport("coulomb_app.static_worker");
-  await py.start(JSON.stringify(CONFIG.apps || null), new URL(".", self.location.href).href);
+  await py.start(JSON.stringify(CONFIG.apps || null), new URL(".", self.location.href).href, CONFIG.bundle);
 })();
 
 let queue = Promise.resolve();  // (one call at a time: the device isn't shared between calls)
@@ -90,6 +90,13 @@ function attach(port) {
   port.onmessage = async (m) => {
     const {id, method, args} = m.data || {};
     if (method === "bye") { ports.delete(port); return; }
+    if (method === "close") {  // (the app reloaded: once what's under way is done, every tab reloads)
+      await queue;
+      for (const p of ports) if (p !== port) p.postMessage({event: "reload"});
+      port.postMessage({id, ok: null});
+      self.close();
+      return;
+    }
     let out;
     try { out = {ok: await call(method, args)}; } catch (err) { out = {error: String(err.message || err)}; }
     port.postMessage({id, ...out});
